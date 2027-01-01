@@ -58,7 +58,7 @@ Floci is the primary environment for initial experiments when it supports the op
 - The initial architecture is a modular monolith.
 - Initial learning is local-first with Floci; real AWS validation is optional and later.
 - The long-term product goal is template-based application self-service.
-- The maintainer will implement the platform manually as part of the learning process.
+- The maintainer implements the first workflow manually as part of the learning process. Later workflows use spec-driven development, after the underlying cloud operations have been practiced by hand.
 - The application creation flow requires a project name and stack.
 - Architecture is optional: users can choose an adjustable recommendation or create a repository-only template for later setup.
 - Optional supporting services initially include a database, cache, and observability.

@@ -34,6 +34,7 @@ Use a dedicated local CLI profile or shell session with **dummy credentials**, a
 
 ## Stage 4: Simplest deployment, a static site
 
+- **Status:** Done (01/01/2027), tested with Floci v2.3.0
 - **Learn:** The difference between object storage and website hosting, and the limits of a static deployment.
 - **Exercise:** Publish a small page with Floci's [S3 website hosting](https://floci.io/floci/services/s3/). Compare the object API and website addresses, then update the page. Floci documents GET/HEAD website requests, index resolution, and error documents; advanced routing rules are outside this lab.
 - **Complete when:** A local HTTP request returns the expected page, an update becomes visible, and you can explain why this strategy does not run a Go server or a dynamic Next.js application.

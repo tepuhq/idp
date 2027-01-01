@@ -50,6 +50,7 @@ Use a dedicated local CLI profile or shell session with **dummy credentials**, a
 
 ## Stage 6: Containers with ECR and ECS
 
+- **Status:** Done (01/01/2027), tested with Floci v2.3.0
 - **Learn:** Run the same Go application as a local container, then add image storage and task orchestration.
 - **Exercise:** Build the image locally, create an emulated ECR repository, push the image, and start an ECS task or service using AWS CLI. Inspect image, task, container, network, and log state. Floci documents a [Docker-backed ECR registry](https://floci.io/floci/services/ecr/) and [Docker-backed ECS tasks](https://floci.io/floci/services/ecs/) in its default execution mode. Confirm Docker access before this lab.
 - **Complete when:** The containerized endpoint responds, the image is visible in ECR, and the task's actual running state and logs can be inspected. Compare setup steps, dependencies, update path, and cleanup with stages 4 and 5.

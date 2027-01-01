@@ -4,6 +4,7 @@ resource "aws_s3_bucket" "app" {
 
 resource "aws_sqs_queue" "jobs" {
   name = "floci-terraform-jobs"
+  visibility_timeout_seconds = "60"
 }
 
 resource "aws_dynamodb_table" "items" {

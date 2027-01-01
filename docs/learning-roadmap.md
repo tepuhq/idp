@@ -26,6 +26,7 @@ Use a dedicated local CLI profile or shell session with **dummy credentials**, a
 
 ## Stage 3: Reproduce resources with Terraform
 
+- **Status:** Done (01/01/2027), tested with Floci v2.3.0
 - **Learn:** Provider configuration, resources, variables, outputs, local state, plans, drift, and destruction. The [Floci Terraform guide](https://floci.io/floci/getting-started/terraform/) uses dummy credentials and explicit service endpoints.
 - **Exercise:** After removing the manual resources, define an equivalent S3 bucket and SQS queue with Terraform and local state. Inspect the plan, apply it to Floci, verify with AWS CLI, and make one intentional configuration change. If the provider calls an unsupported operation, record the exact failure rather than assuming that the service listing guarantees Terraform compatibility.
 - **Complete when:** You can explain the plan before applying it, identify tracked resources, and observe the intentional change through CLI inspection.

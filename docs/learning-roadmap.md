@@ -57,14 +57,14 @@ Use a dedicated local CLI profile or shell session with **dummy credentials**, a
 ## Stage 7: Automate one workflow with Go
 
 - **Learn:** Map a completed manual workflow to backend operations for validation, resource ownership, status reporting, failure recovery, and deletion.
-- **Exercise:** Specify the operations the Tepu modular monolith must perform for one completed local workflow, then implement that narrow workflow yourself in Go. Decide whether Terraform or direct service calls own each resource; do not assign both to the same resource. Keep every local operation pointed at Floci.
+- **Exercise:** Write a short Markdown spec of the operations the Tepu modular monolith must perform for one completed local workflow, then implement that narrow workflow yourself in Go. Its module boundaries, state model, failure handling, and tests become the reference for later workflows. Decide whether Terraform or direct service calls own each resource; do not assign both to the same resource. Keep every local operation pointed at Floci.
 - **Complete when:** A request to the Go backend creates and reports a local resource, an invalid request produces an understandable failure, and a deletion request removes the resource. You can trace those outcomes to the previously documented manual operations.
 - **Clean up:** Use the Go deletion path, verify removal with AWS CLI, and stop the backend and any temporary processes.
 
 ## Stage 8: Build a narrow Next.js self-service flow
 
 - **Learn:** Present an application template and its lifecycle while exposing infrastructure status and errors.
-- **Exercise:** Implement one small user journey yourself: select a template, submit inputs, inspect progress, view the resulting resource or endpoint, and request deletion. Connect the UI to the Go workflow from stage 7. Keep asynchronous workers an open decision until a concrete workflow requires them.
+- **Exercise:** Before starting, set up Spec Kit and write its constitution from the patterns established in stage 7. Then build one small user journey with spec-driven development: select a template, submit inputs, inspect progress, view the resulting resource or endpoint, and request deletion. Implement the first screen yourself to establish the frontend patterns. Connect the UI to the Go workflow from stage 7. Keep asynchronous workers an open decision until a concrete workflow requires them.
 - **Complete when:** The UI can create, display, and delete one local application or resource through Go; it shows a useful error for an invalid request; and the lifecycle can be traced from the screen to Floci.
 - **Clean up:** Delete test resources through the UI, verify removal with AWS CLI, and stop local frontend and backend processes.
 
@@ -88,6 +88,7 @@ AWS CLI exposes individual calls and dependencies. Terraform makes known infrast
 - Floci is the primary environment for initial experiments; real AWS validation is optional and later.
 - Local labs use dummy credentials and explicit local endpoints.
 - Manual AWS CLI work precedes Terraform for the same resource lifecycle; Go and Next.js automation follows the manual labs.
+- The first Go workflow (stage 7) is implemented manually. Spec-driven development starts in stage 8, and any new AWS service still gets a manual lab before its spec.
 - The technology direction remains Go, Next.js, AWS-compatible services, and Terraform, with a modular monolith initially.
 
 ### Hypotheses to validate

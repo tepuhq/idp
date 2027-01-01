@@ -42,6 +42,7 @@ Use a dedicated local CLI profile or shell session with **dummy credentials**, a
 
 ## Stage 5: A Go HTTP application on emulated EC2
 
+- **Status:** Done (01/01/2027), tested with Floci v2.3.0
 - **Learn:** Server deployment responsibilities: runtime preparation, startup, network reachability, logs, and shutdown.
 - **Exercise:** Use a small learning-only Go HTTP application. Provision an EC2 instance manually with AWS CLI, start the application, and inspect its response and logs. Document Docker access and the AMI-to-image mapping required by Floci's [EC2 implementation](https://floci.io/floci/services/ec2/).
 - **Complete when:** The endpoint responds locally, you can locate the instance and its logs, and you can explain how a Docker-backed instance differs from an AWS VM. Record the networking mode used and its limitations.

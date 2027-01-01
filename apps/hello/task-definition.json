@@ -1,0 +1,25 @@
+{
+  "family": "tepu-hello",
+  "requiresCompatibilities": ["FARGATE"],
+  "networkMode": "awsvpc",
+  "cpu": "256",
+  "memory": "512",
+  "executionRoleArn": "arn:aws:iam::000000000000:role/tepu-hello-execution",
+  "containerDefinitions": [
+    {
+      "name": "hello",
+      "image": "000000000000.dkr.ecr.us-east-1.localhost:4566/tepu-hello:v2",
+      "essential": true,
+      "portMappings": [{ "containerPort": 8080, "protocol": "tcp" }],
+      "stopTimeout": 15,
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/tepu-hello",
+          "awslogs-region": "us-east-1",
+          "awslogs-stream-prefix": "ecs"
+        }
+      }
+    }
+  ]
+}

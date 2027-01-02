@@ -58,6 +58,7 @@ Use a dedicated local CLI profile or shell session with **dummy credentials**, a
 
 ## Stage 7: Automate one workflow with Go
 
+- **Status:** Done (01/02/2027), tested with Floci v2.3.0
 - **Learn:** Map a completed manual workflow to backend operations for validation, resource ownership, status reporting, failure recovery, and deletion.
 - **Exercise:** Write a short Markdown spec of the operations the Tepu modular monolith must perform for one completed local workflow, then implement that narrow workflow yourself in Go. Its module boundaries, state model, failure handling, and tests become the reference for later workflows. Decide whether Terraform or direct service calls own each resource; do not assign both to the same resource. Keep every local operation pointed at Floci.
 - **Complete when:** A request to the Go backend creates and reports a local resource, an invalid request produces an understandable failure, and a deletion request removes the resource. You can trace those outcomes to the previously documented manual operations.

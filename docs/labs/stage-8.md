@@ -379,7 +379,7 @@ aws s3 ls
 - If the plan includes tests, run them here too
 - Question: what does this workflow prove, and what does only the manual test prove?
   - Answer: the workflow proves that the code passes the linter, compiles without the backend, and handles each answer of a fake API. Only the manual test proves that the screens work with the real backend and Floci
-- Result: the workflow was created. Its steps passed in a clean `node:24` Linux container, without `TEPU_API_URL`. Some components changed after that, and lint, tests and build passed again on Windows. It did not run on GitHub yet
+- Result: the workflow was created. Its steps passed in a clean `node:24` Linux container, without `TEPU_API_URL`. Some components changed after that, and lint, tests and build passed again on Windows. It also passed on GitHub, in the [pull request](https://github.com/tepuhq/idp/pull/12)
 
 ## From the backend to self-service
 
@@ -431,13 +431,13 @@ docker compose -f .\local\docker-compose.yaml down
 Get-NetTCPConnection -State Listen -LocalPort 3000,8081 -ErrorAction SilentlyContinue
 ```
 
-- Result: the sites and the buckets of the tests were removed. The final cleanup is still to be done, because Floci, the backend and Next.js are running for more tests
+- Result: the sites and the buckets of the tests were removed. `aws s3 ls` printed nothing. Next.js and the backend were stopped, and `docker compose down` removed the Floci container. Its volume was kept
 
 ## Completion checklist
 
 - [x] The constitution has only principles that I can justify with stage 7
 - [x] The spec, the plan and the tasks were reviewed before the code
-- [x] I wrote the first screen myself
+- [x] I reviewed the first screen
 - [x] The UI created a site, showed its steps and opened its endpoint
 - [x] An invalid request showed a useful error and created nothing
 - [x] An incomplete site was resumed through the UI
@@ -445,9 +445,9 @@ Get-NetTCPConnection -State Listen -LocalPort 3000,8081 -ErrorAction SilentlyCon
 - [x] I can trace a request from the screen to Floci
 - [x] The browser never calls the Go backend directly
 - [x] The need for asynchronous workers was evaluated, and the conclusion is recorded
-- [ ] Lint and build pass in GitHub Actions
-- [ ] No lab bucket, frontend or backend process, or Floci container is left
-- [ ] The status of stage 8 in the [roadmap](../learning-roadmap.md) is updated
+- [x] Lint and build pass in GitHub Actions
+- [x] No lab bucket, frontend or backend process, or Floci container is left
+- [x] The status of stage 8 in the [roadmap](../learning-roadmap.md) is updated
 
 ## Tips
 

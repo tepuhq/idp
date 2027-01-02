@@ -85,6 +85,16 @@ Use a dedicated local CLI profile or shell session with **dummy credentials**, a
 - **Complete when:** The selected workflow has been observed on AWS, differences from Floci are recorded, and every created resource is accounted for.
 - **Clean up:** Delete resources in dependency order, inspect for leftovers, and review billing afterward.
 
+## Improvements after stage 8
+
+Stage 8 focuses on the screens and accepts these limits of the stage 7 backend. After it, each improvement is a separate feature with its own Spec Kit spec. Their order relative to stage 8.5 is still open.
+
+| Improvement | Limit accepted in stage 8 | To decide in the spec |
+| ----------- | ------------------------- | --------------------- |
+| Resume a site without typing the title again | `GET` does not return the title, because Tepu does not store it. The user types it again, and it is ignored if the page was already published | Where to store the title, and if a different title should update a published page |
+| List the existing sites | There is no route to list them. The user needs the name or the saved address | How to find only the sites that Tepu manages, and what to show for the incomplete ones |
+| Support more than one developer | There is no authentication, the backend and the UI only accept connections from the same machine, and simultaneous changes to the same site are not coordinated | How to authenticate, who owns each site and who can change it, how to coordinate simultaneous changes, and if principle IX of the constitution needs a new reason |
+
 ## Emulation limits and trade-offs
 
 Floci's [service matrix](https://floci.io/floci/services/) is a discovery aid, not a guarantee of complete AWS compatibility. Verify the operations and integrations used by each lab against its service documentation and the tested Floci version. Its EC2 instances are Docker containers rather than AWS VMs, and Docker networking does not reproduce every VPC or security group behavior. ECS can run Docker containers, while mock mode reports task state without running them. The local ECR registry and authentication differ from AWS ECR, and S3 website hosting does not implement advanced routing rules. A successful local deployment therefore establishes local behavior, not AWS equivalence. [EC2](https://floci.io/floci/services/ec2/), [ECS](https://floci.io/floci/services/ecs/), [ECR](https://floci.io/floci/services/ecr/), [S3](https://floci.io/floci/services/s3/).

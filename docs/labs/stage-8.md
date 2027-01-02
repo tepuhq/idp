@@ -2,14 +2,14 @@
 
 ## Environment
 
-- Date:
+- Date: 01/02/2027
 - OS: Windows 11
 - Floci version: (`curl.exe -s http://localhost:4566/_floci/health` shows `version`)
-- AWS CLI version:
-- Go version:
-- Node.js version: (Next.js 16 needs 20.9 or later)
+- AWS CLI version: v2.38.4
+- Go version: v1.26.4
+- Node.js version: v24.15.0 (Next.js 16 needs 20.9 or later)
 - Next.js version:
-- Spec Kit version: (`specify --version`)
+- Spec Kit version: v1.5.1 (`specify --version`)
 
 ## Setup
 
@@ -75,7 +75,7 @@ git status
 - The `/speckit-*` commands of the next exercises run in Claude Code, not in the terminal. Open a new session if they do not appear
 - Question: which of these files are instructions for the agent, and which are documents you will edit?
   - Answer:
-- Result:
+- Result: Spec Kit was installed for Claude Code with the Python scripts and committed alone in `93267eb`. The `/speckit-*` commands appeared in Claude Code, and `.claude/settings.local.json` is ignored by the global Git configuration
 
 ### 2. Write the constitution
 
@@ -103,7 +103,7 @@ git status
   - Answer:
 - Question: which principle would stop an agent from adding a queue and a worker in this stage?
   - Answer:
-- Result:
+- Result: the constitution v1.0.0 was committed in `dc1dcc0`, with ten principles and no text left from the template. Terraform was defined as the owner of new infrastructure, and the stage 7 workflow keeps the SDK until stage 8.5
 
 ### 3. Specify the journey
 
@@ -129,11 +129,12 @@ git status
 
 | Limit | Decision and reason |
 | ----- | ------------------- |
-| Title when resuming | |
-| Actions for `incomplete` | |
-| Returning to a site | |
-| While waiting | |
+| Title when resuming | Ask for the title again, and explain that it is used only if the page was not published yet. This stage focuses on the screens, so the API does not change |
+| Actions for `incomplete` | Offer both resume and delete. Tepu cannot tell a half-created site from a half-deleted one, so the screen does not guess |
+| Returning to a site | Use the address of the site in Tepu, `/sites/<name>`. A list would need a new route in the backend |
+| While waiting | Show that the request is in progress and disable the button. The steps appear when it ends, because the API only answers then |
 
+- The limits of the title and of the list are recorded as [improvements after stage 8](../learning-roadmap.md#improvements-after-stage-8)
 - Question: if the title is sent again with a different value, when does the page change and when does it not? Look at `Create` in `backend/internal/site/service.go`
   - Answer:
 - Result:

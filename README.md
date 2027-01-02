@@ -25,6 +25,7 @@ The initial goal is to establish a complete application lifecycle before expandi
 
 - [Overview](docs/overview.md): purpose, scope, architectural direction, and open decisions.
 - [Learning roadmap](docs/learning-roadmap.md): local-first exercises with AWS CLI, Terraform, deployment strategies, Go automation, and Next.js self-service.
+- [Using Spec Kit](docs/spec-kit.md): tutorial of the spec-driven workflow in this repository.
 
 ## License
 

@@ -19,3 +19,6 @@ terraform.rc
 # Environment files
 .env
 .env.*
+
+# Python, used by the Spec Kit scripts
+__pycache__/

@@ -2,11 +2,11 @@
 
 ## Environment
 
-- Date:
+- Date: 01/01/2027
 - OS: Windows 11
-- Floci version: (`curl.exe -s http://localhost:4566/_floci/health` shows `version`)
-- AWS CLI version:
-- Go version:
+- Floci version: v2.3.0 (`curl.exe -s http://localhost:4566/_floci/health` shows `version`)
+- AWS CLI version: v2.38.4
+- Go version: v1.26.4
 
 ## Setup
 
@@ -43,8 +43,10 @@ $api = "http://127.0.0.1:8081"
 | Delete the bucket | `aws s3 rb` | `DeleteBucket` |
 
 - Question: why does the spec not use Terraform here, if stage 3 already created a bucket with it?
+  - Answer: Tepu needs to report and resume each step, and its own code does that. Terraform would add a state file and an external process to manage, for only three resources
 - Question: why is there no automatic rollback when a step fails?
-- Result:
+  - Answer: the completed steps are still valid, so repeating the `POST` continues from the missing one. A rollback could also fail halfway. The SDK only retries a call that failed for a temporary reason. It does not undo previous steps
+- Result: the spec was accepted after these changes: the `500 internal_error`, the values of `step` (including `inspect` and `files`), the rule for the website URL, `TEPU_TARGET`, and the integration tests with testcontainers
 
 ### 2. Create the module and check the endpoint
 
@@ -66,7 +68,8 @@ go -C backend run ./cmd/tepu
 ```
 
 - Question: what would the SDK do if the endpoint were missing and the program started anyway?
-- Result:
+  - Answer: nothing at startup, but the first request would go to the default endpoint, which is real AWS. With valid credentials on the machine, it would create real resources, which could cost money
+- Result: `internal/config` accepts only local endpoints, and the table test includes `http://localhost.example.com`. `TEPU_TARGET` was added: `floci` is the default and requires a local endpoint, and `aws` requires that `AWS_ENDPOINT_URL` is not set. With `TEPU_TARGET=aws` and a local endpoint, the backend did not start
 
 ### 3. Validate the input
 
@@ -74,7 +77,8 @@ go -C backend run ./cmd/tepu
 - Include the limits (2, 3, 40 and 41 characters), `Bad_Name`, `-demo`, `demo-`, `a--b`, and a title with only spaces
 - Write the function that generates the page with `html/template`, and test it with the title `<script>alert(1)</script>`
 - Question: why not let S3 reject the invalid names?
-- Result:
+  - Answer: Floci accepts names that AWS rejects, so the problem would appear only on AWS. Validating first also creates nothing and gives a clear message
+- Result: the tests pass. The first version of the title function removed one character from each end even with a space on only one side, failed with a panic for a title with a single space, and did not escape the HTML. The final version uses `strings.TrimSpace`, counts characters instead of bytes, and uses `html/template`
 
 ### 4. Write the S3 adapter
 
@@ -106,7 +110,8 @@ go -C backend get github.com/aws/aws-sdk-go-v2/config github.com/aws/aws-sdk-go-
   - The tags go in `CreateBucketConfiguration.Tags`, in the same call that creates the bucket
   - `ListObjectsV2` returns up to 1000 objects per page. Use `s3.NewListObjectsV2Paginator`
 - Question: what could happen if a network error were treated as "the bucket does not exist"?
-- Result:
+  - Answer: `GET` and `DELETE` would return 404 for a site that exists, so it would look deleted. `POST` would skip the tag check and could write to a bucket that Tepu does not manage
+- Result: the adapter passed the integration test, which starts Floci with testcontainers and runs from `CreateBucket` to `DeleteBucket`. Floci stores the tag sent in the creation call and returns the expected codes for missing resources. Mistakes corrected on the way: creating the bucket and its tag in two calls, ignoring errors in `Inspect`, and deleting only `index.html`
 
 ### 5. Create and report a site
 
@@ -130,10 +135,13 @@ curl.exe -i "http://tepu-site-demo.s3-website-us-east-1.localhost:4566/"
 - Commands used:
 
 ```shell
-
+aws s3 ls
+aws s3api get-bucket-tagging --bucket tepu-site-demo
+aws s3api head-object --bucket tepu-site-demo --key index.html
+aws s3api get-bucket-website --bucket tepu-site-demo
 ```
 
-- Result:
+- Result: the `POST` returned 201 and the `GET` returned 200, with the status `ready` and the three steps done. The page returned 200 with the title `Hello`. AWS CLI showed the same: the bucket, the tag `managed-by=tepu`, `index.html` as `text/html; charset=utf-8`, and `index.html` as the index document
 
 ### 6. Test the errors
 
@@ -148,13 +156,13 @@ curl.exe -i -X POST "$api/sites" -H "Content-Type: application/json" -d '{\"name
 
 | Case | Expected | Received |
 | ---- | -------- | -------- |
-| Invalid name | 400 `invalid_request` | |
-| Site already exists | 409 `already_exists` | |
-| Unknown site | 404 `not_found` | |
-| Bucket not created by Tepu | 409 `not_managed` | |
+| Invalid name | 400 `invalid_request` | 400 `invalid_request` |
+| Site already exists | 409 `already_exists` | 409 `already_exists` |
+| Unknown site | 404 `not_found` | 404 `not_found` |
+| Bucket not created by Tepu | 409 `not_managed` | 409 `not_managed` |
 
 - Check with `aws s3 ls` that the invalid request created nothing
-- Result:
+- Result: all cases returned the expected status and code. After the invalid request, `aws s3 ls` showed only `tepu-site-demo` and `tepu-site-other`
 
 ### 7. Fail and resume
 
@@ -168,15 +176,17 @@ curl.exe -i "http://tepu-site-demo.s3-website-us-east-1.localhost:4566/"
 ```
 
 - Question: what is the HTTP status of the site URL, and what does Tepu report? Which one is right?
+  - Answer: the URL returns 200 with the list of the bucket, and Tepu reports `incomplete`. Tepu is right: 200 only says that something answered, not that the site is ready
 - Send the `POST` again and check that the site is `ready`
 - Stop Floci, send a request, and look at the response and at the log of the backend. Start Floci again afterward. Its data is kept in a volume
-- Result:
+- Result: with the fake, the test passed for a failure in each of the three steps. With Floci, after the website configuration was deleted, Tepu reported `incomplete` with `website` not done, and the site URL returned 200 with the XML list of the bucket. The `POST` returned 201 and the site was `ready` again. With Floci stopped, the request returned 502 `step_failed` with the step `inspect`, and the original error was only in the log. After Floci started again, the site was still `ready`
 
 ### 8. Restart the backend
 
 - Stop the backend with Ctrl+C, start it again, and request the site
 - Question: where was the state? What would be different if it were in a variable of the program?
-- Result:
+  - Answer: in S3. In a variable, it would be lost when the backend stopped, and it would not show changes made outside Tepu
+- Result: after the restart, the `GET` returned 200 and the site was still `ready`. In this run the process was killed. The shutdown with Ctrl+C was tested by hand afterward
 
 ### 9. Delete the site
 
@@ -193,37 +203,38 @@ aws s3 ls
 ```
 
 - `tepu-site-other` must still exist, because Tepu did not create it
-- Result:
+- Result: the first `DELETE` returned 204 and also removed `extra.md`. The second `DELETE` and the `GET` returned 404 `not_found`. The `DELETE` of `other` returned 409 `not_managed`, and `tepu-site-other` still existed
 
 ## From the manual operation to the backend
 
 | Responsibility | By hand, in stage 4 | In the backend |
 | -------------- | ------------------- | -------------- |
-| Validation | | |
-| Order of the steps | | |
-| Ownership | | |
-| Status | | |
-| Recovery from a failure | | |
-| Deletion | | |
+| Validation | Nobody checked. Floci accepted `Bad_Name` | `ValidateName` and `NormalizeTitle`, before any call to S3 |
+| Order of the steps | I followed the commands in order | `Create`, in `internal/site` |
+| Ownership | I had to remember what I created | The tag `managed-by=tepu`, checked before any change |
+| Status | AWS CLI commands and opening the URL | `GET /sites/{name}`, which reads S3 |
+| Recovery from a failure | Find what was missing and run it again | Repeat the `POST`. Only the missing steps run |
+| Deletion | `aws s3 rm --recursive` and `aws s3 rb` | `DELETE /sites/{name}`, only for what Tepu owns |
 
 ## Patterns for the next workflows
 
 - Stage 8 starts from the patterns defined here. Record what you would keep and what you would change:
-  - Module boundaries:
-  - State model:
-  - Failure handling:
-  - Tests:
+  - Module boundaries: keep. The workflow was tested without S3, and the router and the S3 adapter can change without changing it
+  - State model: keep reading the state from the resource. To decide in stage 8: whether this is still enough if a creation takes minutes, because the request cannot wait that long
+  - Failure handling: keep. Stop at the first failure, name the step, and resume with the same request
+  - Tests: keep. A fake for the workflow, and a real Floci only for the adapter
 
 ## Floci and AWS differences
 
 - Floci accepted the bucket name `Bad_Name`. AWS rejects it
 - Verify in Stage 9: if the bucket can be created with its tag in one call, and which permissions it needs
 - Verify in Stage 9: on AWS, the site also needs public read access. Block Public Access blocks it by default
-- Observed:
+- Observed: without the website configuration, the website URL in Floci returns 200 and lists the bucket
 
 ## Problems and notes
 
--
+- Exercises 5 to 9 were run by Claude Code in Bash, so the PowerShell quoting of the `curl.exe` commands was not tested
+- The backend is not ready for real AWS: the site would be `ready`, but without public read access. Regions other than `us-east-1` also need a `LocationConstraint` to create the bucket
 
 ## Cleanup
 
@@ -240,18 +251,18 @@ aws s3 ls
 docker compose -f .\local\docker-compose.yaml down
 ```
 
-- Result:
+- Result: `tepu-site-other` was removed and `aws s3 ls` printed nothing. The backend was stopped, and `docker compose down` removed the Floci container. Its volume was kept
 
 ## Completion checklist
 
 - [x] The spec was reviewed and accepted
-- [ ] A request to the backend created a site and reported its state
-- [ ] An invalid request returned an understandable error and created nothing
-- [ ] A failed creation was resumed
-- [ ] A deletion request removed the site, and only what Tepu owns
-- [ ] `go test ./...` passes without Floci
-- [ ] I can trace each backend operation to a stage 4 command
-- [ ] No lab bucket, backend process or Floci container is left
+- [x] A request to the backend created a site and reported its state
+- [x] An invalid request returned an understandable error and created nothing
+- [x] A failed creation was resumed
+- [x] A deletion request removed the site, and only what Tepu owns
+- [x] `go test ./...` passes without Floci
+- [x] I can trace each backend operation to a stage 4 command
+- [x] No lab bucket, backend process or Floci container is left
 
 ## Tips
 

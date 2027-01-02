@@ -71,10 +71,17 @@ Use a dedicated local CLI profile or shell session with **dummy credentials**, a
 - **Complete when:** The UI can create, display, and delete one local application or resource through Go; it shows a useful error for an invalid request; and the lifecycle can be traced from the screen to Floci.
 - **Clean up:** Delete test resources through the UI, verify removal with AWS CLI, and stop local frontend and backend processes.
 
+## Stage 8.5: Move provisioning to Terraform
+
+- **Learn:** Run Terraform from the Go backend: state ownership, locking, plan review, partial failures, and how long an apply takes compared with direct service calls.
+- **Exercise:** First, reproduce the static site by hand with Terraform against Floci: create it, break one resource, apply again, and destroy it. Then write a spec with Spec Kit to migrate the stage 7 workflow. The spec must decide where the state of each site is stored and how it is locked, how Go runs Terraform, who uploads the page, which progress the UI can show when the separate steps become one apply, and what happens to sites created by the SDK version. Keep the HTTP API unless the spec justifies a change, and update the [static site spec](specs/static-site.md) with the new ownership decision. Measure the duration of the operations before deciding whether a worker is needed.
+- **Complete when:** The stage 8 UI creates, displays, resumes, and deletes a site whose infrastructure is owned by Terraform; a failed apply is resumed without losing the state or duplicating resources; simultaneous operations on the same site are refused or serialized; and the comparison with the SDK version is recorded.
+- **Clean up:** Delete the sites through the UI, verify removal with AWS CLI, confirm that no Terraform state still lists resources, and stop local processes.
+
 ## Stage 9: Optional validation on AWS
 
 - **Learn:** Check which local assumptions hold in real AWS, especially identity, networking, runtime behavior, observability, and costs.
-- **Exercise:** Only if desired, select the smallest completed workflow and prepare a separate AWS account or environment, credentials, budget, inventory, and teardown procedure. Review expected resources and charges before running it. This stage is never a prerequisite for stages 1 through 8.
+- **Exercise:** Only if desired, select the smallest completed workflow and prepare a separate AWS account or environment, credentials, budget, inventory, and teardown procedure. Review expected resources and charges before running it. This stage is never a prerequisite for any earlier stage.
 - **Complete when:** The selected workflow has been observed on AWS, differences from Floci are recorded, and every created resource is accounted for.
 - **Clean up:** Delete resources in dependency order, inspect for leftovers, and review billing afterward.
 
@@ -92,6 +99,7 @@ AWS CLI exposes individual calls and dependencies. Terraform makes known infrast
 - Local labs use dummy credentials and explicit local endpoints.
 - Manual AWS CLI work precedes Terraform for the same resource lifecycle; Go and Next.js automation follows the manual labs.
 - The first Go workflow (stage 7) is implemented manually. Spec-driven development starts in stage 8, and any new AWS service still gets a manual lab before its spec.
+- Terraform is the target for the infrastructure that Tepu provisions. Direct calls with the AWS SDK remain for reading status and handling application content, such as uploading files. The stage 7 workflow keeps its SDK implementation until stage 8.5 migrates it, so that stage 8 changes only the UI.
 - The technology direction remains Go, Next.js, AWS-compatible services, and Terraform, with a modular monolith initially.
 
 ### Hypotheses to validate
@@ -103,6 +111,7 @@ AWS CLI exposes individual calls and dependencies. Terraform makes known infrast
 
 - Which deployment strategy should become Tepu's first managed application template?
 - Which differences between Floci and AWS will matter for that template?
-- When does the platform need shared Terraform state, stronger isolation, or an asynchronous worker?
+- Where should the Terraform state of each provisioned resource be stored, and how is it locked? Stage 8.5 decides this for local use.
+- When does the platform need shared Terraform state, stronger isolation, or an asynchronous worker? The duration of an apply, measured in stage 8.5, is the first evidence for the worker.
 
 The [overview](overview.md) records the project's scope and architectural direction.

@@ -244,7 +244,7 @@ docker compose -f .\local\docker-compose.yaml down
 
 ## Completion checklist
 
-- [ ] The spec was reviewed and accepted
+- [x] The spec was reviewed and accepted
 - [ ] A request to the backend created a site and reported its state
 - [ ] An invalid request returned an understandable error and created nothing
 - [ ] A failed creation was resumed

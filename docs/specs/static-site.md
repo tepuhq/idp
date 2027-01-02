@@ -1,6 +1,6 @@
 # Spec: static site workflow
 
-- **Status:** Draft, to be reviewed before the implementation
+- **Status:** Accepted
 - **Manual reference:** [Stage 4 lab](../labs/stage-4.md)
 
 ## Goal

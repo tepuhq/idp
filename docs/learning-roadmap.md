@@ -111,6 +111,7 @@ AWS CLI exposes individual calls and dependencies. Terraform makes known infrast
 - The first Go workflow (stage 7) is implemented manually. Spec-driven development starts in stage 8, and any new AWS service still gets a manual lab before its spec.
 - Terraform is the target for the infrastructure that Tepu provisions. Direct calls with the AWS SDK remain for reading status and handling application content, such as uploading files. The stage 7 workflow keeps its SDK implementation until stage 8.5 migrates it, so that stage 8 changes only the UI.
 - The technology direction remains Go, Next.js, AWS-compatible services, and Terraform, with a modular monolith initially.
+- The frontend uses Tailwind CSS and shadcn/ui as its default components. Their code is copied to the repository, and a component is added only when a screen needs it.
 
 ### Hypotheses to validate
 

@@ -152,6 +152,7 @@ git status
   - The browser talks only to Next.js. Next.js calls the Go backend from the server, with Server Components to read and Server Actions to change
   - `TEPU_API_URL` has the address of the backend, without the prefix `NEXT_PUBLIC_`
   - Validation rules stay in Go. The UI shows the error that Go returns
+  - Tailwind CSS and shadcn/ui for the components, the default of the Tepu frontend
   - No database, queue, worker or state library
 - Ask for the first screen, the create form, to be a separate phase in `tasks.md`. You will write it yourself in exercise 6
 - `/speckit-analyze` only reports problems. Correct them in the spec, plan or tasks, and run it again
@@ -162,7 +163,16 @@ git status
 ### 5. Create the frontend
 
 ```shell
-npx create-next-app@16.5.3 frontend --ts --app --src-dir --empty --eslint --no-tailwind --use-npm --disable-git
+npx create-next-app@16.5.3 frontend --ts --app --src-dir --empty --eslint --tailwind --use-npm --disable-git
+```
+
+- Add shadcn/ui and only the components that the screens need:
+
+```shell
+cd frontend
+npx shadcn@4.24.2 init --defaults
+npx shadcn@4.24.2 add button card field input alert alert-dialog badge spinner
+cd ..
 ```
 
 - In `frontend/package.json`, bind both servers to this machine only:
@@ -190,6 +200,9 @@ npm --prefix frontend run build
   - Check if `cacheComponents` is `true` in `next.config.ts`. It changes how pages read data, as explained in exercise 7
   - `next dev` can generate an `AGENTS.md` with instructions for agents. Read it before deciding to commit it
   - `next build` does not run the linter
+  - shadcn/ui copies the components to `src/components/ui/`. They are code of this project, so read them and commit them. Add others only when a screen needs them
+  - `--defaults` uses the components of Base UI, not Radix. Many examples on the internet are for Radix and use `asChild`, while Base UI uses `render`
+  - `init` also changes `layout.tsx` to use a Google font, which `next build` downloads
 - Question: by default, Next.js listens on `0.0.0.0`. Why is that a problem here, if the Go backend only listens on `127.0.0.1`?
   - Answer:
 - Result:

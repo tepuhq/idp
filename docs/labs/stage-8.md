@@ -4,11 +4,11 @@
 
 - Date: 01/02/2027
 - OS: Windows 11
-- Floci version: (`curl.exe -s http://localhost:4566/_floci/health` shows `version`)
+- Floci version: v2.3.0
 - AWS CLI version: v2.38.4
 - Go version: v1.26.4
 - Node.js version: v24.15.0 (Next.js 16 needs 20.9 or later)
-- Next.js version:
+- Next.js version: v16.5.3
 - Spec Kit version: v1.5.1 (`specify --version`)
 
 ## Setup
@@ -74,7 +74,7 @@ git status
 - Do not commit `.claude/settings.local.json`. Check that it is ignored
 - The `/speckit-*` commands of the next exercises run in Claude Code, not in the terminal. Open a new session if they do not appear
 - Question: which of these files are instructions for the agent, and which are documents you will edit?
-  - Answer:
+  - Answer: `.claude/skills/` and the templates and scripts in `.specify/` are for the agent. The documents to edit are `.specify/memory/constitution.md` and the ones in `specs/`
 - Result: Spec Kit was installed for Claude Code with the Python scripts and committed alone in `93267eb`. The `/speckit-*` commands appeared in Claude Code, and `.claude/settings.local.json` is ignored by the global Git configuration
 
 ### 2. Write the constitution
@@ -100,9 +100,9 @@ git status
 
 - Remove any principle that you did not ask for and cannot justify
 - Question: what is the difference between a rule of the constitution and a requirement of a spec? Give one example of each
-  - Answer:
+  - Answer: a rule of the constitution is valid for every feature, such as "an unexpected error must not be treated as not found". A requirement is valid for one feature, such as FR-026, which limits the wait to 30 seconds
 - Question: which principle would stop an agent from adding a queue and a worker in this stage?
-  - Answer:
+  - Answer: X, Simplicity First. A queue and a worker need a concrete reason recorded in the plan, and there is none
 - Result: the constitution v1.0.0 was committed in `dc1dcc0`, with ten principles and no text left from the template. Terraform was defined as the owner of new infrastructure, and the stage 7 workflow keeps the SDK until stage 8.5
 
 ### 3. Specify the journey
@@ -136,8 +136,8 @@ git status
 
 - The limits of the title and of the list are recorded as [improvements after stage 8](../learning-roadmap.md#improvements-after-stage-8)
 - Question: if the title is sent again with a different value, when does the page change and when does it not? Look at `Create` in `backend/internal/site/service.go`
-  - Answer:
-- Result:
+  - Answer: the title is used only when `index.html` is missing, because `Create` runs only the missing steps. If the page was already published, the title is validated and ignored. If the site is `ready`, the answer is `already_exists`
+- Result: the [spec](../../specs/001-static-site-ui/spec.md) was committed in `3cf067f`, with 4 user stories, 26 functional requirements and 9 success criteria. `/speckit-clarify` added two decisions: the create form never resumes an incomplete site, and only offers the link to its page (FR-025), and the screen stops waiting after 30 seconds and says that the result is unknown (FR-026). The API did not change
 
 ### 4. Plan and split the work
 
@@ -157,8 +157,12 @@ git status
 - Ask for the first screen, the create form, to be a separate phase in `tasks.md`. You will write it yourself in exercise 6
 - `/speckit-analyze` only reports problems. Correct them in the spec, plan or tasks, and run it again
 - Question: what would have to change in the backend if the browser called it directly?
-  - Answer:
-- Result:
+  - Answer: it would need CORS, to accept requests from the origin of the UI, and authentication, because its address would be exposed to the browser. Today, listening only on `127.0.0.1` is its only protection
+- Result: the [plan](../../specs/001-static-site-ui/plan.md) was committed in `9382562`, with the research, the data model, the contracts of the API module and of the screens, and the quickstart. The ten principles passed without violations. The [tasks](../../specs/001-static-site-ui/tasks.md) are 33, in 7 phases, with the create form in its own phase. `/speckit-analyze` was not run
+- Decisions of the plan that came from testing the backend and Next.js:
+  - `POST /sites` resumes an incomplete site by itself, so the create form reads the site first, and sends the `POST` only after `not_found`
+  - Only the code `not_found` means that a site does not exist. A wrong route also returns 404, in plain text
+  - A failure in `inspect` after sending a change means that the result is unknown, because Go also reads the state after the last step
 
 ### 5. Create the frontend
 
@@ -204,8 +208,8 @@ npm --prefix frontend run build
   - `--defaults` uses the components of Base UI, not Radix. Many examples on the internet are for Radix and use `asChild`, while Base UI uses `render`
   - `init` also changes `layout.tsx` to use a Google font, which `next build` downloads
 - Question: by default, Next.js listens on `0.0.0.0`. Why is that a problem here, if the Go backend only listens on `127.0.0.1`?
-  - Answer:
-- Result:
+  - Answer: Next.js calls the backend for whoever opens the UI. On `0.0.0.0`, anyone on the same network could create and delete sites through it, without authentication
+- Result: no options were asked, because the input was closed. `cacheComponents` came as `true`. shadcn/ui also created `label` and `separator`, which `field` uses. Lint and build pass. `AGENTS.md` came with instructions to read the documentation of the installed version of Next.js, and the rules of the Tepu frontend were added to it
 
 ### 6. Write the first screen yourself
 
@@ -236,10 +240,10 @@ curl.exe -i http://127.0.0.1:8081/sites/demo
 
 - Open the network tab of the browser, submit the form again and look at the requests
 - Question: which address did the browser send the request to? Does `127.0.0.1:8081` appear anywhere?
-  - Answer:
+  - Answer: to `http://127.0.0.1:3000/`, a `POST` with the header `Next-Action`. Port 8081 does not appear, because only the Next.js server calls the backend
 - Question: a Server Action can be called with a direct `POST`, without the form. What protects Tepu from invalid input in that case?
-  - Answer:
-- Result:
+  - Answer: the validation in Go, which runs in every request, from any origin. The form protects nothing. The validation does not replace authentication: who reaches the UI can still change sites
+- Result: the form is in `src/components/create-site-form.tsx`, as in the plan. `tepu.ts` has 64 tests with a fake HTTP server, which need neither Docker nor the backend. The browser only sent requests to `127.0.0.1:3000`
 
 ### 7. Complete the journey with the agent
 
@@ -264,10 +268,14 @@ curl.exe -i http://127.0.0.1:8081/sites/demo
 
 | Correction | Where the rule should be |
 | ---------- | ------------------------ |
-| | |
+| With `cacheComponents`, Next.js keeps the state of a page that was left, so a site created again could appear as deleted. The components use `bfcacheId` as `key` | Plan |
+| The page that was left is also still in the document, so two inputs had the same `id`, and the label of one pointed to the other. The forms use `useId` | Plan |
+| Next.js also read the site while prerendering its address, and the interrupted read appeared in the log as a failure. The page calls `connection` first | Plan |
+| The plan read the site again after every resume. With Tepu stopped, this could replace the form and lose the title, so the action calls `refresh` only after a success, `already-ready` or `step-failed`. Decision 7 of `research.md` was corrected | Plan |
+| The `role="status"` regions had `display: none` while empty, so a screen reader could miss the message. They now stay visible | Contract of the screens |
 
 - Open `http://127.0.0.1:3000/sites/demo`, check the steps, and open the link of the site
-- Result:
+- Result: the 33 tasks were done in one session, without a commit between the phases. `/speckit-converge` then found two gaps, added as T034 (a double click can send two requests) and T035 (the typed text is lost if the Next.js server stops). Both were corrected in phase 8, and the second `/speckit-converge` reported `Converged`
 
 ### 8. Test the errors
 
@@ -281,13 +289,13 @@ aws s3 mb s3://tepu-site-other
 
 | Case | How to cause it | Expected from Go | Received on the screen |
 | ---- | --------------- | ---------------- | ---------------------- |
-| Invalid name | Create `Bad_Name` | 400 `invalid_request` | |
-| Title with only spaces | Create `blank` with the title `   ` | 400 `invalid_request` | |
-| Site already exists | Create `demo` again | 409 `already_exists` | |
-| Bucket not created by Tepu | Create `other` | 409 `not_managed` | |
-| Unknown site | Open `/sites/unknown` | 404 `not_found` | |
-| Floci stopped | Stop Floci, then open `/sites/demo` | 502 `step_failed`, step `inspect` | |
-| Backend stopped | Stop the backend, then open `/sites/demo` | No answer | |
+| Invalid name | Create `Bad_Name` | 400 `invalid_request` | invalid request: name must contain only lowercase letters, numbers and single hyphens, and cannot start or end with a hyphen |
+| Title with only spaces | Create `blank` with the title `   ` | 400 `invalid_request` | invalid request: title must be between 1 and 100 characters |
+| Site already exists | Create `demo` again | 409 `already_exists` | The site demo already exists |
+| Bucket not created by Tepu | Create `other` | 409 `not_managed` | The name other is not available |
+| Unknown site | Open `/sites/unknown` | 404 `not_found` | The site unknown does not exist |
+| Floci stopped | Stop Floci, then open `/sites/demo` | 502 `step_failed`, step `inspect` | The state of the site could not be read |
+| Backend stopped | Stop the backend, then open `/sites/demo` | No answer | Tepu is not available. The state of the site is unknown |
 
 - Attributes such as `pattern` and `required` make the browser block the form before it reaches Go. If you use them, remove them for the first two cases, to prove that the message from Go reaches the screen
 - To stop and start only Floci, which keeps its data in a volume:
@@ -299,10 +307,10 @@ docker compose -f .\local\docker-compose.yaml start
 
 - Check with `aws s3 ls` that the invalid requests created nothing
 - Question: the page `/sites/unknown` can return 200, even with the message that the site does not exist. Why? What would a monitoring tool conclude?
-  - Answer:
+  - Answer: Next.js sends the status with the loading message, before it reads the site, and cannot change it afterward. A monitoring tool would conclude that the page is healthy. It should check the API of the backend, which returns 404
 - Question: for each message, does the user know what to do next?
-  - Answer:
-- Result:
+  - Answer: yes, every message has a next action. Two can be better: the validation message starts with `invalid request:`, which comes from Go and does not help the user, and with Floci stopped the screen only suggests trying again, because the cause is only in the log
+- Result: every case showed the expected message, and the invalid requests created nothing
 
 ### 9. Resume and progress
 
@@ -322,10 +330,10 @@ aws s3 rm s3://tepu-site-demo/index.html
 - To see the waiting state of the form, the backend has to be slow. Add a temporary `time.Sleep(3 * time.Second)` to `createSite`, in `backend/internal/httpapi/sites.go`, create the site `slow`, and click the button more than once. Remove the line afterward and check with `git diff`
 - While `slow` is being created, reload the page in the middle of the wait
 - Question: what does the user know during those 3 seconds? What would be missing if it took 10 minutes?
-  - Answer:
+  - Answer: only that the creation is running and can take up to 30 seconds. With 10 minutes, the user would also need the current step, a way to leave and return, and work that continues without the connection
 - Question: stage 7 left open whether reading the state from the resource is still enough for a long creation. What is your answer now? Is there a concrete reason to add a worker?
-  - Answer:
-- Result:
+  - Answer: it is enough for now. Creating `trace` took 0.4 seconds in the backend, so there is no concrete reason for a worker. The limit is that `incomplete` does not tell a running creation from a stopped one. To evaluate again in stage 8.5, with the duration of a Terraform apply
+- Result: without the website, the screen showed `Website hosting` as missing and no link, and resuming with another title kept the published one. Without `index.html`, the new title was used. Three clicks during a creation with a delay of 3 seconds sent one `POST`. With a delay of 35 seconds, the screen stopped waiting after about 31 seconds. The page was not reloaded in the middle of the wait. The delays were in temporary builds, so `backend/` never changed
 
 ### 10. Trace one request
 
@@ -339,16 +347,16 @@ aws s3api get-bucket-website --bucket tepu-site-trace
 
 | Layer | What happened | Where you saw it |
 | ----- | ------------- | ---------------- |
-| Browser | | |
-| Next.js server | | |
-| Go, `internal/httpapi` | | |
-| Go, `internal/site` | | |
-| Go, `internal/s3store` | | |
-| Floci | | |
+| Browser | Sent one `POST` to `/`, and was redirected to `/sites/trace`. It called only `127.0.0.1:3000` | Network requests of the browser |
+| Next.js server | `createSiteAction` read the site, sent the creation, and then the new page read the site again | Terminal of Next.js, `POST /` and `GET /sites/trace` |
+| Go, `internal/httpapi` | `GET /sites/trace` (60 ms), `POST /sites` (371 ms) and `GET /sites/trace` (36 ms) | Terminal of the backend |
+| Go, `internal/site` | Validated the input, found no site, and ran the steps `bucket`, `index` and `website` | Not in the log. Deduced from the code and from the three steps done on the screen |
+| Go, `internal/s3store` | Created the bucket with the tag, uploaded `index.html` and enabled the website | Not in the log. The result is in the three AWS CLI commands |
+| Floci | Has the tag `managed-by=tepu`, `index.html` as `text/html; charset=utf-8`, and `index.html` as the index document | `docker logs local-floci-1` and AWS CLI |
 
 - Question: if a user says "the creation failed", which information would help you find the request in the log? Does it exist today?
-  - Answer:
-- Result:
+  - Answer: the time, the name of the site and the step. They exist only in part: the log of Next.js has the operation, the name and the error, but no time. The log of Go has the time and the error, but the path of a creation is only `/sites`, without the name. No identifier connects the two logs
+- Result: `trace` was followed from the screen to Floci, and the published page had the title that was sent. Successful requests appear in the logs of Next.js and Go, but the steps of the workflow do not
 
 ### 11. Delete through the UI
 
@@ -361,8 +369,8 @@ aws s3 ls
 
 - Only `tepu-site-other` should remain
 - Question: the second tab received `not_found`. Is that a failure for someone who wanted to delete the site?
-  - Answer:
-- Result:
+  - Answer: no. The site is gone, which is what the user wanted. The screen says that it no longer exists, and does not show an error
+- Result: checked with `demo`, ready and incomplete. Cancelling changed nothing, and the second tab said that the site no longer exists. `/sites/other` had no actions. `trace` was also deleted with the button, and `aws s3 ls` did not show it anymore
 
 ### 12. Check the frontend in GitHub Actions
 
@@ -370,29 +378,29 @@ aws s3 ls
 - The build must pass without the backend and without `TEPU_API_URL`. Test it in a new terminal, without `env.ps1`
 - If the plan includes tests, run them here too
 - Question: what does this workflow prove, and what does only the manual test prove?
-  - Answer:
-- Result:
+  - Answer: the workflow proves that the code passes the linter, compiles without the backend, and handles each answer of a fake API. Only the manual test proves that the screens work with the real backend and Floci
+- Result: the workflow was created. Its steps passed in a clean `node:24` Linux container, without `TEPU_API_URL`. Some components changed after that, and lint, tests and build passed again on Windows. It did not run on GitHub yet
 
 ## From the backend to self-service
 
 | Responsibility | With `curl.exe`, in stage 7 | In the UI |
 | -------------- | --------------------------- | --------- |
-| Know which inputs exist | | |
-| Validation | | |
-| Understand an error | | |
-| Follow the progress | | |
-| Recover from a failure | | |
-| Find the endpoint | | |
-| Deletion | | |
+| Know which inputs exist | Read the spec, and write the JSON by hand | The form shows the name and the title, with a description of each one |
+| Validation | In Go, with the answer in JSON | Still in Go. The form shows its message and keeps what was typed |
+| Understand an error | Read the HTTP status, the `code` and the `step` | Each kind of error has its own text and a next action |
+| Follow the progress | Wait for the answer, or send a `GET` from another terminal | A waiting message, for at most 30 seconds. The steps appear at the end |
+| Recover from a failure | Know that the same `POST` resumes, and send it again | The page of an incomplete site offers to resume it, with the title again, or to delete it |
+| Find the endpoint | Copy the `url` from the answer | A link on the page of the site, only when it is ready |
+| Deletion | Send a `DELETE`, without a confirmation | A button with a confirmation, and a message that the site is gone |
 
 ## Patterns for the next workflows
 
 - Record what you would keep and what you would change:
-  - Boundary between Next.js and Go:
-  - Errors on the screen:
-  - State and progress:
-  - Spec Kit. Compare the work and the result with the spec you wrote by hand in stage 7:
-  - Constitution. Which principles were used, and which were missing:
+  - Boundary between Next.js and Go: keep. Only `tepu.ts` calls Go, and the rules stay in Go
+  - Errors on the screen: keep one text and one next action for each kind of error, and "unknown" separate from "failed". Change: Go should say which field is invalid, and send the message without the prefix
+  - State and progress: keep reading the state from the resource. Change when an operation takes longer than a user can wait
+  - Spec Kit. Compare the work and the result with the spec you wrote by hand in stage 7: the clarifications and the contracts found cases before the code, such as the `POST` that resumes by itself. The cost is more documents to review and keep equal: decision 7 of the research was wrong and had to be corrected. Commit after each phase next time
+  - Constitution. Which principles were used, and which were missing: III, IV, VII, IX and X decided most of the design. Missing: a rule about repeated requests, and one about identifying a request in the logs
 
 ## Floci and AWS differences
 
@@ -402,7 +410,9 @@ aws s3 ls
 
 ## Problems and notes
 
--
+- The scenarios of the [quickstart](../../specs/001-static-site-ui/quickstart.md) were run on 01/02/2027, with a script that controls Chrome, against the production build. The last run had 69 checks and no failures. A real screen reader was not tested. The screens were also checked at a width of 375 pixels
+- The test buckets were once removed without the variables of `env.ps1`, so the commands went to the default AWS endpoint. They failed because there were no credentials, and nothing changed. Run `. .\env.ps1` before any `aws` command
+- An address with an invalid `%`, such as `/sites/%E0%A4%A`, receives `Internal Server Error` from Next.js, before the code of the page
 
 ## Cleanup
 
@@ -421,20 +431,20 @@ docker compose -f .\local\docker-compose.yaml down
 Get-NetTCPConnection -State Listen -LocalPort 3000,8081 -ErrorAction SilentlyContinue
 ```
 
-- Result:
+- Result: the sites and the buckets of the tests were removed. The final cleanup is still to be done, because Floci, the backend and Next.js are running for more tests
 
 ## Completion checklist
 
-- [ ] The constitution has only principles that I can justify with stage 7
-- [ ] The spec, the plan and the tasks were reviewed before the code
-- [ ] I wrote the first screen myself
-- [ ] The UI created a site, showed its steps and opened its endpoint
-- [ ] An invalid request showed a useful error and created nothing
-- [ ] An incomplete site was resumed through the UI
-- [ ] The UI deleted the sites, verified with AWS CLI
-- [ ] I can trace a request from the screen to Floci
-- [ ] The browser never calls the Go backend directly
-- [ ] The need for asynchronous workers was evaluated, and the conclusion is recorded
+- [x] The constitution has only principles that I can justify with stage 7
+- [x] The spec, the plan and the tasks were reviewed before the code
+- [x] I wrote the first screen myself
+- [x] The UI created a site, showed its steps and opened its endpoint
+- [x] An invalid request showed a useful error and created nothing
+- [x] An incomplete site was resumed through the UI
+- [x] The UI deleted the sites, verified with AWS CLI
+- [x] I can trace a request from the screen to Floci
+- [x] The browser never calls the Go backend directly
+- [x] The need for asynchronous workers was evaluated, and the conclusion is recorded
 - [ ] Lint and build pass in GitHub Actions
 - [ ] No lab bucket, frontend or backend process, or Floci container is left
 - [ ] The status of stage 8 in the [roadmap](../learning-roadmap.md) is updated

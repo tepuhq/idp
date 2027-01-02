@@ -66,6 +66,7 @@ Use a dedicated local CLI profile or shell session with **dummy credentials**, a
 
 ## Stage 8: Build a narrow Next.js self-service flow
 
+- **Status:** Implemented and tested locally (01/02/2027) with Floci v2.3.0. Missing: the workflow on GitHub
 - **Learn:** Present an application template and its lifecycle while exposing infrastructure status and errors.
 - **Exercise:** Before starting, set up Spec Kit and write its constitution from the patterns established in stage 7. Then build one small user journey with spec-driven development: select a template, submit inputs, inspect progress, view the resulting resource or endpoint, and request deletion. Implement the first screen yourself to establish the frontend patterns. Connect the UI to the Go workflow from stage 7. Keep asynchronous workers an open decision until a concrete workflow requires them.
 - **Complete when:** The UI can create, display, and delete one local application or resource through Go; it shows a useful error for an invalid request; and the lifecycle can be traced from the screen to Floci.

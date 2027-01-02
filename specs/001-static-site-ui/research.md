@@ -53,7 +53,7 @@
 - **Decision**: `useActionState`, with actions that return the error and the typed values. The pending state disables the form.
 - **Rationale**: React clears the fields of a form after its action, so the typed values must come back from the action to satisfy FR-017. The actions of a page run one at a time.
 - **After creating**: `redirect` to the page of the site. It works by throwing, so it stays outside `try/catch`.
-- **After resuming**: `refresh` from `next/cache`, in success and in failure, because a failed resume may have completed some steps.
+- **After resuming**: `refresh` from `next/cache`, only after a success, `already-ready` or `step-failed`, because a failed resume may have completed some steps. After the other errors, such as `unavailable`, reading again could replace the form with an error and lose the typed title (FR-017).
 - **After deleting**: no `refresh`. The page would read a missing site and lose the message that it was deleted. `site-view.tsx` replaces the whole content with that message.
 - **Alternatives considered**: react-hook-form and a schema library, which would repeat the rules of Go.
 
